@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TV Não Liga: Diagnóstico de Fonte e Placa Principal</title>
+<style>
+:root{color-scheme:light;--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mut:#475569;--ac:#1d4ed8;--on:#fff;--warn:#fff1c9;--line:#dbe3ee}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1220;--card:#152033;--tx:#e8eefc;--mut:#a7b4cc;--ac:#60a5fa;--on:#0b1220;--warn:#443812;--line:#2b3a55}}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 6px}h2{font-size:1.2rem;margin:28px 0 10px}
+p.sub{color:var(--mut);margin:0}
+.warn{background:var(--warn);padding:12px 14px;border-radius:8px;margin:18px 0}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;text-align:left;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer}
+button[aria-pressed=true]{background:var(--ac);color:var(--on);border-color:var(--ac)}
+ol{padding:0;list-style:none;counter-reset:s}
+li.step{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+li.step b{display:block}
+label{display:flex;gap:10px;align-items:flex-start}
+input{width:20px;height:20px;flex:none}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertical-align:top}
+header{background:#1d4ed8;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;font-weight:700}
+main{padding-bottom:90px}button{border-radius:14px}li.step,table,.board{border-radius:14px}
+nav button svg{display:block;width:100%;height:auto;margin-bottom:8px}
+nav button[aria-pressed=true]{outline:3px solid var(--ac);outline-offset:1px}
+.board{width:100%;height:auto;background:#0f5132;margin-top:8px}
+.board rect{fill:#1f2937;stroke:#94a3b8;stroke-width:2}.board .on{fill:#f59e0b;stroke:#fff}
+.board text{fill:#fff;font:600 13px system-ui;text-anchor:middle}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:10px 4px calc(10px + env(safe-area-inset-bottom))}
+.tabs a{color:var(--ac);text-decoration:none;font-weight:600;font-size:.9rem}
+</style></head><body><header><span>TV Display Max</span><span>Módulo TV Não Liga</span></header><main id="inicio">
+<h1>TV Não Liga</h1>
+<p class="sub">Diagnóstico de fonte e placa principal. Escolha o sintoma e marque cada teste feito.</p>
+
+<div class="warn"><strong>Antes de abrir a TV: risco de choque fatal.</strong> A parte primária da fonte pode passar de 380 V e continuar carregada fora da tomada.
+<br>1. Desligue da tomada e descarregue o capacitor principal com resistor de 10 kΩ / 10 W e pontas isoladas. Nunca use chave de fenda.
+<br>2. Confirme com o multímetro que a tensão zerou.
+<br>3. Para medir ligado, use transformador isolador. Nunca ligue o terra do osciloscópio no primário sem isolação.
+<br>4. Meça o primário no negativo do capacitor principal, e o secundário no terra do chassi.</div>
+
+<h2 id="sint">Qual é o sintoma?</h2>
+<nav id="nav"></nav>
+<h2 id="t" aria-live="polite"></h2>
+<svg class="board" viewBox="0 0 360 210" role="img" aria-label="Mapa ilustrativo das áreas a testar"><rect data-i="0" x="10" y="10" width="110" height="50" rx="8"/><text x="65.0" y="40">Entrada</text><rect data-i="1" x="130" y="10" width="120" height="50" rx="8"/><text x="190.0" y="40">Ponte e PFC</text><rect data-i="2" x="260" y="10" width="90" height="50" rx="8"/><text x="305.0" y="40">Capacitor</text><rect data-i="3" x="10" y="80" width="110" height="50" rx="8"/><text x="65.0" y="110">Standby</text><rect data-i="4" x="130" y="80" width="120" height="50" rx="8"/><text x="190.0" y="110">Saídas 12/24 V</text><rect data-i="5" x="260" y="80" width="90" height="50" rx="8"/><text x="305.0" y="110">Conector</text><rect data-i="6" x="10" y="150" width="110" height="50" rx="8"/><text x="65.0" y="180">Reguladores</text><rect data-i="7" x="130" y="150" width="120" height="50" rx="8"/><text x="190.0" y="180">Processador</text><rect data-i="8" x="260" y="150" width="90" height="50" rx="8"/><text x="305.0" y="180">Memória</text></svg><p class="sub">Mapa ilustrativo: em laranja, as áreas deste sintoma. A posição real varia por modelo.</p><ol id="steps"></ol>
+
+<h2 id="tens">Tensões de referência</h2>
+<p class="sub">Valores típicos. Confirme sempre no esquema ou manual do modelo.</p>
+<table>
+<tr><th>Ponto</th><th>Esperado</th></tr>
+<tr><td>Capacitor principal, com PFC</td><td>370 a 400 V CC</td></tr>
+<tr><td>Capacitor principal, sem PFC</td><td>cerca de 170 V (rede 127 V) ou 310 V (rede 220 V). Fontes com dobrador: cerca de 310 V</td></tr>
+<tr><td>Standby (STB, 5VSB)</td><td>3,3 V ou 5 V, mesmo com a TV em espera</td></tr>
+<tr><td>PS-ON e BL-ON</td><td>mudam de nível ao ligar (a lógica varia)</td></tr>
+<tr><td>Saídas principais</td><td>12 V ou 24 V</td></tr>
+<tr><td>Reguladores da placa principal</td><td>3,3 V, 1,8 V, 1,5 ou 1,35 V (memória), cerca de 1 a 1,2 V (processador)</td></tr>
+</table>
+</main><div class="tabs"><a href="#inicio">🏠 Início</a><a href="#sint">📺 Sintomas</a><a href="#tens">⚡ Tensões</a></div>
+<script>
+const D=[
+["Totalmente morta",[
+["Entrada","Sem energia na TV, teste cabo, fusível e curto no varistor. Fusível queimado indica causa: não troque sem procurar o curto."],
+["Ponte e chaveador","Sem energia, meça curto na ponte retificadora e no MOSFET ou CI chaveador."],
+["Primeiro teste ligado","Após trocar peça em curto, ligue com lâmpada em série. Acesa forte e constante indica que ainda há curto."],
+["Capacitor principal","Há tensão? Se não, siga o caminho da entrada: NTC, filtro, ponte, trilhas."],
+["Standby","Com tensão no capacitor mas sem standby, verifique VCC do CI, resistores de partida, realimentação e diodo de saída."]]],
+["LED aceso, não liga",[
+["Standby estável","Meça a tensão em espera. Oscilação ou valor baixo aponta para a fonte."],
+["Comando de ligar","Acione pelo botão da TV e pelo controle. Observe se PS-ON muda de nível."],
+["PS-ON não muda","Investigue a placa principal: reguladores, teclado (botão em curto), sensor IR e firmware."],
+["PS-ON muda, saídas não sobem","Investigue a fonte: PFC, chaveador secundário, capacitores e diodos de saída."]]],
+["Reinicia ou trava na logo",[
+["Fonte sob carga","Meça 12 V ou 24 V durante o reinício. Queda antes do desligamento sugere fonte."],
+["Periféricos","Sem energia, desconecte um por vez: USB, Wi-Fi, teclado. Religue e compare."],
+["Reguladores","Meça cada saída na placa principal e procure ripple com osciloscópio."],
+["Firmware e memória","Com tensões corretas, suspeite de software ou eMMC/flash. Use só firmware do modelo e versão exatos."]]],
+["LED piscando",[
+["Conte o padrão","Anote quantas piscadas e o intervalo entre os grupos."],
+["Consulte o código","O significado muda por marca e modelo. Use o manual de serviço."],
+["Proteção","Procure curto nas saídas da fonte e falha nas barras de LED."],
+["Não burle","Não anule a proteção para forçar a TV a ligar."]]],
+["Desliga após alguns minutos",[
+["Momento da falha","Cronometre e meça standby e saídas quando desligar."],
+["Aquecimento","Compare temperaturas com câmera térmica ou termômetro."],
+["Capacitores e soldas","Sem energia e descarregada, procure capacitores estufados e solda trincada."]]],
+["Placa principal sem reação",[
+["Alimentação de entrada","Confirme standby chegando no conector da placa."],
+["Curto","Sem energia, meça resistência à terra em cada regulador e compare com o esperado. Linhas do processador têm resistência naturalmente baixa."],
+["Reset e cristal","Verifique o reset e a oscilação do cristal com osciloscópio."],
+["Decisão","Se alimentação, reset e clock estiverem corretos, avalie memória, firmware ou processador antes de orçar a placa."]]]];
+const A=[[0,1,2,3],[3,4,5,7],[4,6,7,8],[3,4],[2,4,6],[5,6,7,8]];
+const tv=c=>`<svg viewBox="0 0 120 76" aria-hidden="true"><rect x="4" y="2" width="112" height="64" rx="5" fill="#05070c" stroke="#64748b" stroke-width="3"/><path d="M40 74h40M60 66v8" stroke="#64748b" stroke-width="3"/>${c}</svg>`;
+const t=(x,f="#fff")=>`<text x="60" y="39" text-anchor="middle" font-size="12" font-weight="700" fill="${f}">${x}</text>`;
+const I=[t("sem sinal","#64748b")+'<circle cx="104" cy="58" r="3" fill="#334155"/>','<circle cx="104" cy="58" r="4" fill="#ef4444"/>'+t("standby","#64748b"),t("LOGO ↻"),'<circle cx="60" cy="34" r="8" fill="#ef4444"/><path d="M42 22l-8-6M78 22l8-6M42 46l-8 6M78 46l8 6" stroke="#ef4444" stroke-width="3"/>',t("⏱ desliga","#f59e0b"),'<rect x="34" y="18" width="52" height="32" fill="#0f5132"/><rect x="50" y="26" width="20" height="16" fill="#94a3b8"/>'];
+const $=i=>document.getElementById(i),done={};
+function show(n){
+[...$("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i==n));
+$("t").textContent=D[n][0];document.querySelectorAll(".board rect").forEach(r=>r.classList.toggle("on",A[n].includes(+r.dataset.i)));
+$("steps").innerHTML=D[n][1].map((s,i)=>`<li class="step"><label><input type="checkbox" data-k="${n}-${i}" ${done[n+"-"+i]?"checked":""}><span><b>${i+1}. ${s[0]}</b>${s[1]}</span></label></li>`).join("")}
+D.forEach((d,i)=>{const b=document.createElement("button");b.innerHTML=tv(I[i])+d[0];b.onclick=()=>show(i);$("nav").append(b)});
+$("steps").onchange=e=>done[e.target.dataset.k]=e.target.checked;
+show(0);
+</script></body></html>
